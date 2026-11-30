@@ -14,6 +14,29 @@ from policies import assert_writable_role
 router = APIRouter(prefix="/api/sleeves", tags=["sleeves"])
 
 
+def apply_equity_delta(conn, sleeve_id: int, delta: float) -> None:
+    """出入金联动策略簿权益（负余额修复同口径）。
+
+    delta<0（出金扣减）走条件更新：权益不足以覆盖时拒绝，禁止打出负权益；
+    调用方持有出金互斥锁并在同事务内执行，失败抛 409 整笔回滚。
+    """
+    row = conn.execute("SELECT id, base_equity FROM sleeves WHERE id=?", (sleeve_id,)).fetchone()
+    if not row:
+        raise HTTPException(404, "策略簿不存在")
+    if delta < 0:
+        cur = conn.execute(
+            "UPDATE sleeves SET base_equity = base_equity + ? WHERE id=? AND base_equity + ? >= 0",
+            (delta, sleeve_id, delta),
+        )
+        if cur.rowcount != 1:
+            raise HTTPException(409, "策略簿权益不足，出金整笔拒写")
+    else:
+        conn.execute(
+            "UPDATE sleeves SET base_equity = base_equity + ? WHERE id=?",
+            (delta, sleeve_id),
+        )
+
+
 class SleeveBody(BaseModel):
     code: str
     title: str

@@ -27,6 +27,7 @@ createApp({
     const riskRequests = ref([]);
     const wallets = ref([]);
     const walletTxs = ref([]);
+    const negGuard = ref({ breached: false, negative_wallets: [] });
     const events = ref([]);
     const stubs = ref([]);
     const health = ref({});
@@ -66,6 +67,7 @@ createApp({
         BasisAPI.riskRequests().then((d) => (riskRequests.value = d)),
         BasisAPI.wallets().then((d) => (wallets.value = d)),
         BasisAPI.walletTxs().then((d) => (walletTxs.value = d)),
+        BasisAPI.negativeGuard().then((d) => (negGuard.value = d)),
         BasisAPI.timeline().then((d) => (events.value = d)),
         BasisAPI.stubs().then((d) => (stubs.value = d)),
         BasisAPI.health().then((d) => (health.value = d)),
@@ -105,7 +107,7 @@ createApp({
     return {
       user, page, loginForm, loginErr, title, summary, instruments, sleeves, tickets, fills,
       fundingSnapshots, fundingLedgers, marks, mtm, marginStates, liqs, batches,
-      riskLimits, riskRequests, wallets, walletTxs, events, stubs, health,
+      riskLimits, riskRequests, wallets, walletTxs, negGuard, events, stubs, health,
       refresh, doLogin, doLogout,
     };
   },
@@ -152,7 +154,7 @@ createApp({
           <button class="btn secondary" @click="doLogout">退出</button>
         </div>
       </div>
-      <DashboardView v-if="page==='dashboard'" :summary="summary" />
+      <DashboardView v-if="page==='dashboard'" :summary="summary" :neg-guard="negGuard" />
       <InstrumentsView v-else-if="page==='instruments'" :rows="instruments" />
       <SleevesView v-else-if="page==='sleeves'" :rows="sleeves" @refresh="refresh" />
       <TicketsView v-else-if="page==='tickets'" :rows="tickets" :instruments="instruments" :sleeves="sleeves" @refresh="refresh" />
@@ -162,7 +164,7 @@ createApp({
       <MarginView v-else-if="page==='margin'" :states="marginStates" :liqs="liqs" :sleeves="sleeves" @refresh="refresh" />
       <SettleView v-else-if="page==='settle'" :batches="batches" @refresh="refresh" />
       <RiskView v-else-if="page==='risk'" :limits="riskLimits" :requests="riskRequests" :sleeves="sleeves" @refresh="refresh" />
-      <WalletsView v-else-if="page==='wallets'" :wallets="wallets" :txs="walletTxs" @refresh="refresh" />
+      <WalletsView v-else-if="page==='wallets'" :wallets="wallets" :txs="walletTxs" :neg-guard="negGuard" @refresh="refresh" />
       <HistoryView v-else-if="page==='history'" :events="events" />
       <StubsView v-else-if="page==='stubs'" :stubs="stubs" />
     </main>

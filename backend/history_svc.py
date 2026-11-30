@@ -33,5 +33,11 @@ def timeline(user=Depends(current_user)):
             "SELECT id, code, status, created_at, 'liq' AS kind FROM liquidation_queue ORDER BY id DESC LIMIT 20"
         ).fetchall():
             events.append(dict(r))
+        # 仅正式 posted 的链上出入金流水进时间线；超额拒写零增，时间线同步零增。
+        for r in conn.execute(
+            "SELECT id, code, status, created_at, 'wallet_tx' AS kind FROM wallet_txs"
+            " WHERE status='posted' ORDER BY id DESC LIMIT 30"
+        ).fetchall():
+            events.append(dict(r))
         events.sort(key=lambda x: x.get("created_at") or 0, reverse=True)
         return events[:80]

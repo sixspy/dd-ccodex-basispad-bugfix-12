@@ -78,3 +78,8 @@ button.btn.danger { background: var(--danger); color: #2b0d0d; }
 .tag.bad { background: #3a2020; color: var(--danger); }
 .err { color: var(--danger); font-size: 13px; margin-top: 8px; }
 .form-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
+/* BUGFIX-12 负余额门禁：配套告警样式（逻辑在 wallets 守卫端点，非纯染色修复） */
+.neg-banner { border: 1px solid var(--danger); }
+.neg-alert { color: var(--danger); }
+.neg-balance { color: var(--danger); font-weight: 700; }
+.kpi-warn .value { color: var(--warn); }

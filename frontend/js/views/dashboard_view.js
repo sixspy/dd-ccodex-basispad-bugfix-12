@@ -1,10 +1,19 @@
 window.DashboardView = {
-  props: ["summary"],
+  props: ["summary", "negGuard"],
   template: `
   <div>
+    <div class="panel neg-banner" v-if="negGuard && negGuard.breached">
+      <h3 class="neg-alert">负余额门禁告警（禁止假绿）</h3>
+      <p class="err">钱包台账出现负余额，钱包余额合计 KPI 不可视为健康，以下钱包已违规：</p>
+      <ul>
+        <li v-for="w in negGuard.negative_wallets" :key="w.wallet_id">
+          【负余额】{{ w.code }}（{{ w.title }}）余额 {{ w.balance }}
+        </li>
+      </ul>
+    </div>
     <div class="panel">
       <div class="grid">
-        <div class="kpi" v-for="k in cards" :key="k.label">
+        <div class="kpi" v-for="k in cards" :key="k.label" :class="{ 'kpi-warn': k.warn }">
           <div class="label">{{ k.label }}</div>
           <div class="value">{{ k.value }}</div>
         </div>
@@ -18,6 +27,7 @@ window.DashboardView = {
   computed: {
     cards() {
       const s = this.summary || {};
+      const breached = !!(this.negGuard && this.negGuard.breached);
       return [
         { label: "活跃标的", value: s.instruments ?? "-" },
         { label: "活跃策略簿", value: s.active_sleeves ?? "-" },
@@ -27,7 +37,7 @@ window.DashboardView = {
         { label: "草稿费率", value: s.draft_funding ?? "-" },
         { label: "锁定结算", value: s.locked_settle_batches ?? "-" },
         { label: "官方结算", value: s.official_settle_batches ?? "-" },
-        { label: "钱包余额合计", value: (s.wallet_balance_sum ?? 0).toFixed?.(2) ?? s.wallet_balance_sum },
+        { label: "钱包余额合计", value: (s.wallet_balance_sum ?? 0).toFixed?.(2) ?? s.wallet_balance_sum, warn: breached },
         { label: "合计未实现盈亏", value: (s.aggregate_upnl ?? 0).toFixed?.(2) ?? s.aggregate_upnl },
       ];
     }

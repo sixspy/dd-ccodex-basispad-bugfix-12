@@ -49,6 +49,6 @@ def summary(user=Depends(current_user)):
             "locked_settle_batches": locked_settle,
             "official_settle_batches": official_settle,
             "wallet_balance_sum": wallet_bal,
-            # BUGFIX-12 埋雷：负余额出金仍当过账假绿
+            # BUGFIX-12：负余额假绿由 wallets /negative-guard 门禁与总览页告警横幅承接，本聚合不假装健康
             "aggregate_upnl": upnl,
         }

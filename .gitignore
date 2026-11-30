@@ -1,0 +1,8 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# BUGFIX-12 测试与打压产生的临时库（非种子数据）
+data/bug_neg_*.db
+data/duel_neg_bal_pack.db

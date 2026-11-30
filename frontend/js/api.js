@@ -54,6 +54,7 @@ window.BasisAPI = (function () {
     createRiskReq: (body) => req("/api/risk/requests", { method: "POST", body: JSON.stringify(body) }),
     approveRisk: (id) => req("/api/risk/requests/" + id + "/approve", { method: "POST" }),
     wallets: () => req("/api/wallets"),
+    negativeGuard: () => req("/api/wallets/negative-guard"),
     walletTxs: () => req("/api/wallets/txs"),
     createWalletTx: (body) => req("/api/wallets/txs", { method: "POST", body: JSON.stringify(body) }),
     timeline: () => req("/api/history/timeline"),

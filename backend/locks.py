@@ -1,6 +1,7 @@
 """写路径资源锁。"""
 from __future__ import annotations
 
+import sqlite3
 import time
 from typing import Annotated
 
@@ -34,6 +35,35 @@ def acquire_lock(conn, resource: str, holder: str, reason: str = "", ttl_sec: in
 
 def release_lock(conn, resource: str, holder: str) -> None:
     conn.execute("DELETE FROM write_locks WHERE resource=? AND holder=?", (resource, holder))
+
+
+def withdraw_lock_resource(wallet_id: int) -> str:
+    """出金负余额互斥资源名：每钱包一把锁。"""
+    return f"wallet_withdraw:{wallet_id}"
+
+
+def acquire_withdraw_lock(conn, wallet_id: int, holder: str, ttl_sec: int = 60) -> None:
+    """出金负余额互斥（争用段）：依赖 write_locks.resource 唯一约束做真互斥。
+
+    并发第二路在此原子撞锁，IntegrityError/锁库一律折成 409，败方禁成功。
+    与可重入的 acquire_lock 不同，本锁不允许同 holder 覆盖，杜绝两路双成。
+    """
+    now = time.time()
+    conn.execute("DELETE FROM write_locks WHERE expires_at < ?", (now,))
+    try:
+        conn.execute(
+            "INSERT INTO write_locks(resource,holder,reason,expires_at) VALUES(?,?,?,?)",
+            (withdraw_lock_resource(wallet_id), holder, "withdraw_negative_balance_mutex", now + ttl_sec),
+        )
+    except (sqlite3.IntegrityError, sqlite3.OperationalError) as exc:
+        raise HTTPException(409, "出金负余额互斥：另一笔出金占用中，本笔拒写") from exc
+
+
+def release_withdraw_lock(conn, wallet_id: int, holder: str) -> None:
+    conn.execute(
+        "DELETE FROM write_locks WHERE resource=? AND holder=?",
+        (withdraw_lock_resource(wallet_id), holder),
+    )
 
 
 @router.get("")
